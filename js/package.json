@@ -1,0 +1,20 @@
+{
+  "name": "chanx-interop-js",
+  "private": true,
+  "description": "chanx-js peers for the interop harness: the twin app and the Redis layer peer.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "twin": "node twin.js",
+    "layerpeer": "node layerpeer.js"
+  },
+  "dependencies": {
+    "@chanx-js/layers": "2.1.1",
+    "@chanx-js/server": "2.2.1",
+    "redis": "^6.4.0",
+    "ws": "^8.18.3",
+    "zod": "^4.1.12"
+  }
+}

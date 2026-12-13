@@ -1,0 +1,21 @@
+[project]
+name = "chanx-interop"
+version = "0"
+description = "Cross-implementation conformance for chanx: Python, Go, Rust and JavaScript"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "chanx[fast_channels]>=2.15.1",
+    "fast-channels[redis]>=1.0.2",
+    "channels>=4.2",
+    "channels_redis>=4.2.1",
+    "cryptography",
+    "msgpack",
+    "pyhumps",
+    "websockets>=15",
+    "httpx",
+    "uvicorn",
+    "fastapi",
+]
+
+[tool.uv]
+package = false

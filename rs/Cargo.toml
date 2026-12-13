@@ -1,0 +1,19 @@
+[package]
+name = "chanx-interop-rs"
+description = "The chanx-rs peers of chanx-interop: the twin app and the Redis layer peer"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.88"
+publish = false
+
+# The published crates. To test a chanx-rs checkout instead, run.sh passes
+# --config patch.crates-io (see CHANX_RS in README.md).
+[dependencies]
+chanx = { version = "0.1.0", features = ["redis"] }
+chanx-axum = "0.1.0"
+chanx-layers = { version = "0.1.0", features = ["redis"] }
+axum = { version = "0.8", features = ["ws", "tokio", "http1", "json", "query"] }
+schemars = { version = "1", features = ["preserve_order"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "time"] }

@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+.DS_Store
+twin/diff-report-*.json
+js/node_modules/
+go/go.work
+go/go.work.sum

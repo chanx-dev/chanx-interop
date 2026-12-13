@@ -1,0 +1,44 @@
+name: interop
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  # Nightly: catches a new release of chanx, fast-channels or channels_redis, and a
+  # sibling's vectors changing on its main branch.
+  schedule:
+    - cron: "17 3 * * *"
+
+jobs:
+  interop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      redis-1:
+        image: redis:7-alpine
+        ports: ["6387:6379"]
+      redis-2:
+        image: redis:7-alpine
+        ports: ["6388:6379"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go/go.mod
+          cache-dependency-path: go/go.sum
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rs
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: js/pnpm-lock.yaml
+      - uses: astral-sh/setup-uv@v6
+      # Every implementation from its published release; vectors from GitHub.
+      - run: ./run.sh
