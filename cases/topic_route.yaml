@@ -1,0 +1,33 @@
+# A dedicated topic route (/ws/topics/room/{room_name}): the topic comes from the URL.
+servers: 1
+steps:
+  - r open: /ws/topics/room/lobby
+    expect:
+      r:
+        - {action: subscribed, payload: null, version: 1, topic: room:lobby}
+        - {action: roster, payload: {room: lobby, members: 1}, version: 1, topic: room:lobby}
+  - r send: '{"action":"echo","ref":"re1","payload":{"body":"plain"}}'
+    expect:
+      r:
+        - {action: posted, payload: {body: plain, author: anonymous, likes: 0}, version: 1, topic: room:lobby, ref: re1}
+  - r send: '{"action":"subscribe"}'
+    expect:
+      r:
+        - {action: subscribed, payload: null, version: 1, topic: room:lobby}
+  - r send: '{"action":"ping"}'
+    expect:
+      r:
+        - {action: error, payload: {type: https://chanx.dev/errors/validation-failed, title: Message failed validation, detail: 1 validation error, errors: [{keyword: enum, pointer: /action, detail: "Input tag 'ping' found using 'action' does not match any of the expected tags: 'echo', 'post'"}]}, version: 1, topic: room:lobby}
+  - post: /topic/lobby
+    body: {"body": "to route"}
+    expect:
+      r:
+        - {action: room_event, payload: {body: to route, author: anonymous, likes: 0}, version: 1, topic: room:lobby}
+  - s open: /ws/topics/room/secret
+    expect:
+      s:
+        - {action: error, payload: {type: https://chanx.dev/errors/unauthorized, title: Subscription not allowed, detail: Not allowed to subscribe to 'room:secret'}, version: 1, topic: room:secret}
+  - s send: '{"action":"echo","payload":{"body":"x"}}'
+    expect:
+      s:
+        - {action: error, payload: {type: https://chanx.dev/errors/not-subscribed, title: Not subscribed to topic, detail: Not subscribed to 'room:secret'}, version: 1, topic: room:secret}

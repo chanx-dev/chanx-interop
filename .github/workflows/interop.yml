@@ -41,4 +41,4 @@ jobs:
           cache-dependency-path: js/pnpm-lock.yaml
       - uses: astral-sh/setup-uv@v6
       # Every implementation from its published release; vectors from GitHub.
-      - run: ./run.sh
+      - run: uv run interop.py

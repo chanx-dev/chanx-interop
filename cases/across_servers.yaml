@@ -1,0 +1,128 @@
+# Two servers share one Redis layer: clients on each must see the other's traffic. Run for
+# every pair of implementations (A and B), and for two processes of each.
+servers: 2
+quiet: 0.3
+steps:
+  # chat: group messages and channel events across servers
+  - a open: /ws/chat/lobby
+    expect:
+      a:
+        - {action: authentication, payload: {status_code: 200, status_text: OK, data: null}}
+        - {action: announcement, payload: {text: welcome}}
+    differs:
+      js:
+        note: "As in chat.yaml: chanx-js always sends data {\"detail\": \"OK\"} on a successful authentication."
+        expect:
+          a:
+            - {action: authentication, payload: {status_code: 200, status_text: OK, data: {detail: OK}}}
+            - {action: announcement, payload: {text: welcome}}
+  - b open: /ws/chat/lobby
+    on: B
+    expect:
+      b:
+        - {action: authentication, payload: {status_code: 200, status_text: OK, data: null}}
+        - {action: announcement, payload: {text: welcome}}
+    differs:
+      js:
+        note: "As in chat.yaml: chanx-js always sends data {\"detail\": \"OK\"} on a successful authentication."
+        expect:
+          b:
+            - {action: authentication, payload: {status_code: 200, status_text: OK, data: {detail: OK}}}
+            - {action: announcement, payload: {text: welcome}}
+  - a send: '{"action":"chat","payload":{"message":"from A"}}'
+    expect:
+      b:
+        - {action: chat_notification, payload: {room: lobby, message: from A}}
+  - b send: '{"action":"chat","payload":{"message":"from B"}}'
+    expect:
+      a:
+        - {action: chat_notification, payload: {room: lobby, message: from B}}
+  - post: /announce/lobby
+    body: {text: deploy A}
+    expect:
+      a:
+        - {action: announcement, payload: {text: deploy A}}
+      b:
+        - {action: announcement, payload: {text: deploy A}}
+  - post: /announce/lobby
+    on: B
+    body: {text: deploy B}
+    expect:
+      a:
+        - {action: announcement, payload: {text: deploy B}}
+      b:
+        - {action: announcement, payload: {text: deploy B}}
+
+  # topics: the same group on both sides, seq and ints preserved
+  - h open: /ws/topics
+    expect: {}
+  - i open: /ws/topics
+    on: B
+    expect: {}
+  - h send: '{"action":"subscribe","topic":"room:lobby"}'
+    expect:
+      h:
+        - {action: subscribed, payload: null, version: 1, topic: room:lobby}
+        - {action: roster, payload: {room: lobby, members: 1}, version: 1, topic: room:lobby}
+  - i send: '{"action":"subscribe","topic":"room:lobby"}'
+    expect:
+      i:
+        - {action: subscribed, payload: null, version: 1, topic: room:lobby}
+        - {action: roster, payload: {room: lobby, members: 1}, version: 1, topic: room:lobby}
+  - post: /topic/lobby?seq=7
+    body: {body: A http, likes: 3}
+    expect:
+      h:
+        - {action: room_event, payload: {body: A http, author: anonymous, likes: 3}, version: 1, topic: room:lobby, seq: 7}
+      i:
+        - {action: room_event, payload: {body: A http, author: anonymous, likes: 3}, version: 1, topic: room:lobby, seq: 7}
+  - post: /topic/lobby?seq=8
+    on: B
+    body: {body: B http, likes: 4}
+    expect:
+      h:
+        - {action: room_event, payload: {body: B http, author: anonymous, likes: 4}, version: 1, topic: room:lobby, seq: 8}
+      i:
+        - {action: room_event, payload: {body: B http, author: anonymous, likes: 4}, version: 1, topic: room:lobby, seq: 8}
+  - i send: '{"action":"post","topic":"room:lobby","payload":{"body":"B post","author":"B","likes":5}}'
+    expect:
+      h:
+        - {action: room_event, payload: {body: B post, author: B, likes: 5}, version: 1, topic: room:lobby}
+      i:
+        - {action: room_event, payload: {body: B post, author: B, likes: 5}, version: 1, topic: room:lobby}
+  - h send: '{"action":"post","topic":"room:lobby","payload":{"body":"A post","author":"A","likes":6}}'
+    expect:
+      h:
+        - {action: room_event, payload: {body: A post, author: A, likes: 6}, version: 1, topic: room:lobby}
+      i:
+        - {action: room_event, payload: {body: A post, author: A, likes: 6}, version: 1, topic: room:lobby}
+
+  # a dedicated topic route on B, fed by A
+  - r open: /ws/topics/room/lobby
+    on: B
+    expect:
+      r:
+        - {action: subscribed, payload: null, version: 1, topic: room:lobby}
+        - {action: roster, payload: {room: lobby, members: 1}, version: 1, topic: room:lobby}
+  - post: /topic/lobby?seq=9
+    body: {body: to route}
+    expect:
+      h:
+        - {action: room_event, payload: {body: to route, author: anonymous, likes: 0}, version: 1, topic: room:lobby, seq: 9}
+      i:
+        - {action: room_event, payload: {body: to route, author: anonymous, likes: 0}, version: 1, topic: room:lobby, seq: 9}
+      r:
+        - {action: room_event, payload: {body: to route, author: anonymous, likes: 0}, version: 1, topic: room:lobby, seq: 9}
+
+  # unsubscribing on B leaves the shared group
+  - i send: '{"action":"unsubscribe","topic":"room:lobby"}'
+    expect:
+      i:
+        - {action: unsubscribed, payload: null, version: 1, topic: room:lobby}
+  - post: /topic/lobby
+    body: {body: after leave}
+    expect:
+      h:
+        - {action: room_event, payload: {body: after leave, author: anonymous, likes: 0}, version: 1, topic: room:lobby}
+      r:
+        - {action: room_event, payload: {body: after leave, author: anonymous, likes: 0}, version: 1, topic: room:lobby}

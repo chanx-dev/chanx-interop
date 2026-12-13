@@ -1,0 +1,190 @@
+# The chat consumer (/ws/chat/{room}): envelope validation, payload validation,
+# group messages, channel events from HTTP, and authentication.
+servers: 1
+steps:
+  - a open: /ws/chat/lobby
+    expect:
+      a:
+        - {action: authentication, payload: {status_code: 200, status_text: OK, data: null}}
+        - {action: announcement, payload: {text: welcome}}
+    differs:
+      js:
+        note: "chanx-js answers a successful authentication with data {\"detail\": \"OK\"}, as Python's DRF authenticator does, and has no hook for another value; app.py's own authenticator sends null."
+        expect:
+          a:
+            - {action: authentication, payload: {data: {detail: OK}, status_code: 200, status_text: OK}}
+            - {action: announcement, payload: {text: welcome}}
+  - b open: /ws/chat/lobby
+    expect:
+      b:
+        - {action: authentication, payload: {status_code: 200, status_text: OK, data: null}}
+        - {action: announcement, payload: {text: welcome}}
+    differs:
+      js:
+        note: "chanx-js answers a successful authentication with data {\"detail\": \"OK\"}, as Python's DRF authenticator does, and has no hook for another value; app.py's own authenticator sends null."
+        expect:
+          b:
+            - {action: authentication, payload: {data: {detail: OK}, status_code: 200, status_text: OK}}
+            - {action: announcement, payload: {text: welcome}}
+  - c open: /ws/chat/other
+    expect:
+      c:
+        - {action: authentication, payload: {status_code: 200, status_text: OK, data: null}}
+        - {action: announcement, payload: {text: welcome}}
+    differs:
+      js:
+        note: "chanx-js answers a successful authentication with data {\"detail\": \"OK\"}, as Python's DRF authenticator does, and has no hook for another value; app.py's own authenticator sends null."
+        expect:
+          c:
+            - {action: authentication, payload: {data: {detail: OK}, status_code: 200, status_text: OK}}
+            - {action: announcement, payload: {text: welcome}}
+  - a send: '{"action":"ping","ref":"1"}'
+    expect:
+      a:
+        - {action: pong, payload: null, version: 1, ref: '1'}
+  - a send: '{"action":"ping"}'
+    expect:
+      a:
+        - {action: pong, payload: null}
+  - a send: '{"action":"chat","payload":{"message":"hi"}}'
+    expect:
+      b:
+        - {action: chat_notification, payload: {room: lobby, message: hi}}
+  - b send: '{"action":"report","ref":"r1","payload":{"reason":"spam"}}'
+    expect:
+      b:
+        - {action: reported, payload: null, version: 1, ref: r1}
+  - b send: '{"action":"report","ref":"r2","payload":{"reason":" "}}'
+    expect:
+      b:
+        - {action: error, payload: {type: https://chanx.dev/errors/handler-failed, title: Message handler failed, detail: Failed to process message for report}, version: 1, ref: r2}
+  - b send: '{"action":"nope","ref":"n1"}'
+    expect:
+      b:
+        - {action: error, payload: {type: https://chanx.dev/errors/validation-failed, title: Message failed validation, detail: 1 validation error, errors: [{keyword: enum, pointer: /action, detail: "Input tag 'nope' found using 'action' does not match any of the expected tags: 'chat', 'ping', 'report'"}]}, version: 1, ref: n1}
+  - b send: '{"payload":1}'
+    expect:
+      b:
+        - {action: error, payload: {type: https://chanx.dev/errors/validation-failed, title: Message failed validation, detail: 1 validation error, errors: [{keyword: required, pointer: '', detail: Unable to extract tag using discriminator 'action', property: action}]}}
+  - b send: '{"action":5}'
+    expect:
+      b:
+        - {action: error, payload: {type: https://chanx.dev/errors/validation-failed, title: Message failed validation, detail: 1 validation error, errors: [{keyword: enum, pointer: /action, detail: "Input tag '5' found using 'action' does not match any of the expected tags: 'chat', 'ping', 'report'"}]}}
+  - b send: '{"action":"ping","ref":3}'
+    expect:
+      b:
+        - {action: error, payload: {type: https://chanx.dev/errors/validation-failed, title: Message failed validation, detail: 1 validation error, errors: [{keyword: type, pointer: /ref, detail: Input should be a valid string}]}}
+  - b send: '{"action":"ping","version":"x"}'
+    expect:
+      b:
+        - {action: error, payload: {type: https://chanx.dev/errors/validation-failed, title: Message failed validation, detail: 1 validation error, errors: [{keyword: type, pointer: /version, detail: 'Input should be a valid integer, unable to parse string as an integer'}]}}
+  - b send: '{"action":"ping","topic":5}'
+    expect:
+      b:
+        - {action: error, payload: {type: https://chanx.dev/errors/validation-failed, title: Message failed validation, detail: 1 validation error, errors: [{keyword: type, pointer: /topic, detail: Input should be a valid string}]}}
+  - b send: '{"action":"ping","seq":"a"}'
+    expect:
+      b:
+        - {action: error, payload: {type: https://chanx.dev/errors/validation-failed, title: Message failed validation, detail: 1 validation error, errors: [{keyword: type, pointer: /seq, detail: 'Input should be a valid integer, unable to parse string as an integer'}]}}
+  - b send: '{"action":"ping","version":2,"ref":"v2"}'
+    expect:
+      b:
+        - {action: pong, payload: null, version: 1, ref: v2}
+  - b send: '{"action":"ping","payload":{"x":1}}'
+    expect:
+      b:
+        - {action: error, payload: {type: https://chanx.dev/errors/validation-failed, title: Message failed validation, detail: 1 validation error, errors: [{keyword: type, pointer: /payload, detail: Input should be None}]}}
+  - b send: '{"action":"chat"}'
+    expect:
+      b:
+        - {action: error, payload: {type: https://chanx.dev/errors/validation-failed, title: Message failed validation, detail: 1 validation error, errors: [{keyword: required, pointer: '', detail: Field required, property: payload}]}}
+  - b send: '{"action":"chat","payload":{}}'
+    expect:
+      b:
+        - {action: error, payload: {type: https://chanx.dev/errors/validation-failed, title: Message failed validation, detail: 1 validation error, errors: [{keyword: required, pointer: /payload, detail: Field required, property: message}]}}
+    differs:
+      js:
+        note: "The error's type, pointer and keyword match Python's; its detail text is Zod's message, not Pydantic's (chanx-js passes the schema library's wording through)."
+        expect:
+          b:
+            - {action: error, payload: {detail: 1 validation error, errors: [{detail: 'Invalid input: expected string, received undefined', keyword: required, pointer: /payload, property: message}], title: Message failed validation, type: https://chanx.dev/errors/validation-failed}}
+  - b send: '{"action":"chat","payload":{"message":1}}'
+    expect:
+      b:
+        - {action: error, payload: {type: https://chanx.dev/errors/validation-failed, title: Message failed validation, detail: 1 validation error, errors: [{keyword: type, pointer: /payload/message, detail: Input should be a valid string}]}}
+    differs:
+      js:
+        note: "The error's type, pointer and keyword match Python's; its detail text is Zod's message, not Pydantic's (chanx-js passes the schema library's wording through)."
+        expect:
+          b:
+            - {action: error, payload: {detail: 1 validation error, errors: [{detail: 'Invalid input: expected string, received number', keyword: type, pointer: /payload/message}], title: Message failed validation, type: https://chanx.dev/errors/validation-failed}}
+  - b send: '{"action":"chat","payload":"str"}'
+    expect:
+      b:
+        - {action: error, payload: {type: https://chanx.dev/errors/validation-failed, title: Message failed validation, detail: 1 validation error, errors: [{keyword: type, pointer: /payload, detail: Input should be a valid dictionary or instance of ChatPayload}]}}
+    differs:
+      js:
+        note: "The error's type, pointer and keyword match Python's; its detail text is Zod's message, not Pydantic's (chanx-js passes the schema library's wording through)."
+        expect:
+          b:
+            - {action: error, payload: {detail: 1 validation error, errors: [{detail: 'Invalid input: expected object, received string', keyword: type, pointer: /payload}], title: Message failed validation, type: https://chanx.dev/errors/validation-failed}}
+  - b send: '{"action":"chat","payload":{"message":"x","extra":1},"foo":2}'
+    expect:
+      a:
+        - {action: chat_notification, payload: {room: lobby, message: x}}
+  - b send: '[1]'
+    expect:
+      b:
+        - {action: error, payload: {type: https://chanx.dev/errors/validation-failed, title: Message failed validation, detail: 1 validation error, errors: [{keyword: type, pointer: '', detail: Input should be a valid dictionary or instance of Envelope}]}}
+  - b send: '"str"'
+    expect:
+      b:
+        - {action: error, payload: {type: https://chanx.dev/errors/validation-failed, title: Message failed validation, detail: 1 validation error, errors: [{keyword: type, pointer: '', detail: Input should be a valid dictionary or instance of Envelope}]}}
+  - b send: 'not json'
+    expect:
+      b:
+        - {action: error, payload: {type: https://chanx.dev/errors/invalid-json, title: Frame is not valid JSON, detail: 'Invalid JSON: Expecting value: line 1 column 1 (char 0)'}}
+  - b send: ''
+    expect:
+      b:
+        - {action: error, payload: {type: https://chanx.dev/errors/invalid-json, title: Frame is not valid JSON, detail: 'Invalid JSON: Expecting value: line 1 column 1 (char 0)'}}
+  - b binary: "\x01\x02"
+    expect:
+      b:
+        - {action: error, payload: {type: https://chanx.dev/errors/invalid-json, title: Frame is not valid JSON, detail: 'Invalid JSON: binary frames are not supported'}}
+  - b send: '{"action":true}'
+    expect:
+      b:
+        - {action: error, payload: {type: https://chanx.dev/errors/validation-failed, title: Message failed validation, detail: 1 validation error, errors: [{keyword: enum, pointer: /action, detail: "Input tag 'True' found using 'action' does not match any of the expected tags: 'chat', 'ping', 'report'"}]}}
+  - b send: '{"action":null}'
+    expect:
+      b:
+        - {action: error, payload: {type: https://chanx.dev/errors/validation-failed, title: Message failed validation, detail: 1 validation error, errors: [{keyword: enum, pointer: /action, detail: "Input tag 'None' found using 'action' does not match any of the expected tags: 'chat', 'ping', 'report'"}]}}
+  - b send: '{"action":"ping","version":"12","ref":"lax"}'
+    expect:
+      b:
+        - {action: pong, payload: null, version: 1, ref: lax}
+  - b send: '{"action":"ping","seq":1.5}'
+    expect:
+      b:
+        - {action: error, payload: {type: https://chanx.dev/errors/validation-failed, title: Message failed validation, detail: 1 validation error, errors: [{keyword: type, pointer: /seq, detail: 'Input should be a valid integer, got a number with a fractional part'}]}}
+  - c send: '{"action":"ping","topic":"room:x"}'
+    expect:
+      c:
+        - {action: error, payload: {type: https://chanx.dev/errors/not-subscribed, title: Not subscribed to topic, detail: Not subscribed to 'room:x'}, version: 1, topic: room:x}
+  - c send: '{"action":"subscribe","topic":"room:x","ref":"s"}'
+    expect:
+      c:
+        - {action: error, payload: {type: https://chanx.dev/errors/unknown-topic, title: Unknown topic, detail: Unknown topic 'room:x'}, version: 1, topic: room:x, ref: s}
+  - post: /announce/lobby
+    body: {"text": "deploy at 5"}
+    expect:
+      a:
+        - {action: announcement, payload: {text: deploy at 5}}
+      b:
+        - {action: announcement, payload: {text: deploy at 5}}
+  - d open: /ws/chat/lobby?token=bad
+    expect:
+      d:
+        - {action: authentication, payload: {status_code: 401, status_text: Unauthorized, data: null}}
+        - <closed 4401>

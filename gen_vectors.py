@@ -1,16 +1,16 @@
 """Record golden vectors from the Python implementations, and check each sibling's copies.
 
     uv run gen_vectors.py                        # (re)write vectors/
-    uv run gen_vectors.py --check go rs              # their copies on GitHub, main
+    uv run gen_vectors.py --check go rs          # their copies on GitHub, main
     uv run gen_vectors.py --check go=chanx-dev/chanx-go@v2.3.0 rs=../chanx-rs
     CHANX_REPO=../chanx uv run gen_vectors.py    # also the sandbox AsyncAPI document
 
 vectors/ holds what Python produces: protocol/ (group names, topic patterns, pyhumps),
 layers/ (JSON and Fernet serializers), layers/redis/ (shard ring, msgpack) and asyncapi/
-(the twin's document). Each implementation commits copies at its own paths (LAYOUTS);
---check reads them from GitHub (or a local checkout) and fails when one differs from vectors/. With CHANX_REPO pointing at a chanx
-checkout, also asyncapi/sandbox_python.json, the document sandbox_fastapi serves (it is
-not on PyPI).
+(the twin's document). Each implementation commits copies at its own paths (`vectors:` in
+impls.yaml); --check reads them from GitHub (or a local checkout) and fails when one
+differs from vectors/. With CHANX_REPO pointing at a chanx checkout, also
+asyncapi/sandbox_python.json, the document sandbox_fastapi serves (it is not on PyPI).
 """
 
 import argparse
@@ -35,34 +35,17 @@ from fast_channels.layers.redis.serializers import (
     MsgPackSerializer,
 )
 from fast_channels.layers.redis.utils import consistent_hash
+from ruamel.yaml import YAML
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE / "vectors"
+QUIET = False  # --verify records into a temporary directory without listing it
 
-# Where each implementation keeps its copy of a vector, relative to its checkout.
-LAYOUTS: dict[str, dict[str, str]] = {
-    "go": {
-        "protocol/safe_group_name.json": "testdata/safe_group_name.json",
-        "protocol/patterns.json": "testdata/patterns.json",
-        "protocol/humps.json": "testdata/humps.json",
-        "layers/json.json": "layers/testdata/json.json",
-        "layers/fernet.json": "layers/testdata/fernet.json",
-        "layers/fernet_keys.json": "layers/testdata/fernet_keys.json",
-        "layers/redis/consistent_hash.json": "layers/redis/testdata/consistent_hash.json",
-        "layers/redis/msgpack.json": "layers/redis/testdata/msgpack.json",
-    },
-    "rs": {
-        "protocol/safe_group_name.json": "testdata/safe_group_name.json",
-        "protocol/patterns.json": "testdata/patterns.json",
-        "protocol/humps.json": "testdata/humps.json",
-        "layers/json.json": "testdata/layers/json.json",
-        "layers/fernet.json": "testdata/layers/fernet.json",
-        "layers/fernet_keys.json": "testdata/layers/fernet_keys.json",
-        "layers/redis/consistent_hash.json": "testdata/layers/consistent_hash.json",
-        "layers/redis/msgpack.json": "testdata/layers/msgpack.json",
-        "asyncapi/twin_python.json": "testdata/asyncapi/twin_python.json",
-    },
-}
+# Where each implementation keeps its copies of vectors/ (relative to its checkout), and
+# its GitHub repository for --check NAME without a source: from impls.yaml.
+IMPLS = YAML(typ="safe").load((HERE / "impls.yaml").read_text())
+LAYOUTS: dict[str, dict[str, str]] = {name: impl["vectors"] for name, impl in IMPLS.items() if "vectors" in impl}
+REPOS: dict[str, str] = {name: impl["repo"] for name, impl in IMPLS.items() if "repo" in impl}
 
 
 def write(rel: str, data: object) -> None:
@@ -70,11 +53,13 @@ def write(rel: str, data: object) -> None:
     path = ROOT / rel
     text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
     if path.exists() and same(rel, json.loads(path.read_text()), json.loads(text)):
-        print("unchanged", rel)
+        if not QUIET:
+            print("unchanged", rel)
         return
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text)
-    print("wrote", rel)
+    if not QUIET:
+        print("wrote", rel)
 
 
 def typed(v: object) -> object:
@@ -354,9 +339,6 @@ def same(rel: str, want: Any, got: Any) -> bool:
     return same_fernet(want, got) if rel == "layers/fernet.json" else want == got
 
 
-# Where each implementation lives on GitHub, for --check NAME without a source.
-REPOS = {"go": "chanx-dev/chanx-go", "rs": "chanx-dev/chanx-rs"}
-
 
 def reader(source: str) -> tuple[str, Any]:
     """A function reading a file of SOURCE: a local checkout, or OWNER/REPO[@REF] on GitHub."""
@@ -413,6 +395,7 @@ if __name__ == "__main__":
     committed = ROOT
     if args.verify:
         ROOT = pathlib.Path(tempfile.mkdtemp())
+        QUIET = True
     layer_vectors()
     protocol_vectors()
     twin_asyncapi()

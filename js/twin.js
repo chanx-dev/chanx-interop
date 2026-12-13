@@ -1,5 +1,5 @@
 // twin serves the app twin/app.py writes on Python chanx, on chanx-js, for the
-// differential (twin/diff.py) and cross-server (twin/cross.py) tests:
+// cases interop.py plays (cases/*.yaml):
 //
 //	node js/twin.js -addr :8095 [-redis redis://localhost:6387,redis://localhost:6388] [-prefix chanxtwin]
 import { createServer } from 'node:http';

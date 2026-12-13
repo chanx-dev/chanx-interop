@@ -1,0 +1,60 @@
+# The implementations interop.py checks. Adding one means a directory with its twin and
+# layerpeer (see README.md), a build script, and an entry here.
+#
+#   build      shell command, run from the repository root
+#   twin       command line of the twin; {port} and {redis} (comma-separated URLs, empty
+#              for in-memory layers) are filled in
+#   layerpeer  command line of the layer peer
+#   layers     the Redis layers it has: pubsub, queue
+#   whole_floats: false   it cannot tell 2.0 from 2 (JavaScript numbers)
+#   checkout   environment variable naming a local checkout to build against instead of
+#              the release; its vectors are then read from there too
+#   repo       GitHub repository its committed vectors are read from (main branch)
+#   vectors    where it keeps its copies of vectors/: ours -> theirs
+
+python:
+  reference: true
+  twin: "{python} -m uvicorn --app-dir twin app:app --port {port} --log-level warning"
+  env: {CHANX_REDIS: "{redis}"}
+
+go:
+  build: go/build.sh
+  twin: .build/go/twin -addr :{port} -redis {redis}
+  layerpeer: .build/go/layerpeer
+  layers: [pubsub]
+  checkout: CHANX_GO
+  repo: chanx-dev/chanx-go
+  vectors:
+    protocol/safe_group_name.json: testdata/safe_group_name.json
+    protocol/patterns.json: testdata/patterns.json
+    protocol/humps.json: testdata/humps.json
+    layers/json.json: layers/testdata/json.json
+    layers/fernet.json: layers/testdata/fernet.json
+    layers/fernet_keys.json: layers/testdata/fernet_keys.json
+    layers/redis/consistent_hash.json: layers/redis/testdata/consistent_hash.json
+    layers/redis/msgpack.json: layers/redis/testdata/msgpack.json
+
+rs:
+  build: rs/build.sh
+  twin: .build/rs/twin -addr :{port} -redis {redis}
+  layerpeer: .build/rs/layerpeer
+  layers: [pubsub, queue]
+  checkout: CHANX_RS
+  repo: chanx-dev/chanx-rs
+  vectors:
+    protocol/safe_group_name.json: testdata/safe_group_name.json
+    protocol/patterns.json: testdata/patterns.json
+    protocol/humps.json: testdata/humps.json
+    layers/json.json: testdata/layers/json.json
+    layers/fernet.json: testdata/layers/fernet.json
+    layers/fernet_keys.json: testdata/layers/fernet_keys.json
+    layers/redis/consistent_hash.json: testdata/layers/consistent_hash.json
+    layers/redis/msgpack.json: testdata/layers/msgpack.json
+    asyncapi/twin_python.json: testdata/asyncapi/twin_python.json
+
+js:
+  build: js/build.sh
+  twin: node js/twin.js -addr :{port} -redis {redis}
+  layerpeer: node js/layerpeer.js
+  layers: [pubsub]
+  whole_floats: false

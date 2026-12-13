@@ -1,5 +1,5 @@
-//! The app twin/app.py writes on Python chanx: the differential
-//! test plays one scenario against both and fails on any frame that differs.
+//! The app twin/app.py writes on Python chanx: interop.py plays the cases in
+//! cases/ against it and fails on any frame that differs from the Python twin's.
 
 use chanx::{AuthError, Conn, Context, Engine, Message, Params, PingMessage, PongMessage, Request};
 use schemars::JsonSchema;

@@ -1,6 +1,6 @@
-// Package twin is the app twin/app.py writes on Python chanx: the
-// differential test (twin/diff.py) plays one scenario against both and
-// fails on any frame that differs.
+// Package twin is the app twin/app.py writes on Python chanx: interop.py
+// plays the cases in cases/ against it and fails on any frame that differs
+// from what the Python twin answered.
 package twin
 
 import (
