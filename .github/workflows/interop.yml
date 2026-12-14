@@ -22,8 +22,8 @@ jobs:
         image: redis:7-alpine
         ports: ["6388:6379"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go/go.mod
           cache-dependency-path: go/go.sum
@@ -31,14 +31,14 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: rs
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 10
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
           cache-dependency-path: js/pnpm-lock.yaml
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v10.4.2
       # Every implementation from its published release; vectors from GitHub.
       - run: uv run interop.py
