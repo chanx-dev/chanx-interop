@@ -11,9 +11,10 @@ publish = false
 [dependencies]
 chanx = { version = "2.0.0", features = ["redis"] }
 chanx-axum = "2.0.0"
+chanx-client = "2.0.0"
 chanx-layers = { version = "2.0.0", features = ["redis"] }
 axum = { version = "0.8", features = ["ws", "tokio", "http1", "json", "query"] }
 schemars = { version = "1", features = ["preserve_order"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "time"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "time", "io-std", "io-util"] }

@@ -1,0 +1,11 @@
+# A refused authentication through each client library: the authentication frame, then
+# the server closes with 4000 + status.
+steps:
+  - a connect: /ws/chat/lobby?token=bad
+    expect: {ok: true}
+  - a receive:
+    expect:
+      frames:
+        - {action: authentication, payload: {status_code: 401, status_text: Unauthorized, data: null}}
+  - a closed:
+    expect: {closed: 4401}

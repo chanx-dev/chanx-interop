@@ -1,10 +1,11 @@
-# The implementations interop.py checks. Adding one means a directory with its twin and
-# layerpeer (see README.md), a build script, and an entry here.
+# The implementations interop.py checks. Adding one means a directory with its twin,
+# layerpeer and client driver (see README.md), a build script, and an entry here.
 #
 #   build      shell command, run from the repository root
 #   twin       command line of the twin; {port} and {redis} (comma-separated URLs, empty
 #              for in-memory layers) are filled in
 #   layerpeer  command line of the layer peer
+#   client     command line of the client driver (its client library; see twin/client.py)
 #   layers     the Redis layers it has: pubsub, queue
 #   whole_floats: false   it cannot tell 2.0 from 2 (JavaScript numbers)
 #   checkout   environment variable naming a local checkout to build against instead of
@@ -16,11 +17,13 @@ python:
   reference: true
   twin: "{python} -m uvicorn --app-dir twin app:app --port {port} --log-level warning"
   env: {CHANX_REDIS: "{redis}"}
+  client: "{python} twin/client.py"
 
 go:
   build: go/build.sh
   twin: .build/go/twin -addr :{port} -redis {redis}
   layerpeer: .build/go/layerpeer
+  client: .build/go/client
   layers: [pubsub]
   checkout: CHANX_GO
   repo: chanx-dev/chanx-go
@@ -38,6 +41,7 @@ rs:
   build: rs/build.sh
   twin: .build/rs/twin -addr :{port} -redis {redis}
   layerpeer: .build/rs/layerpeer
+  client: .build/rs/client
   layers: [pubsub, queue]
   checkout: CHANX_RS
   repo: chanx-dev/chanx-rs
@@ -56,5 +60,6 @@ js:
   build: js/build.sh
   twin: node js/twin.js -addr :{port} -redis {redis}
   layerpeer: node js/layerpeer.js
+  client: node js/client.js
   layers: [pubsub]
   whole_floats: false

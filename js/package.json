@@ -11,6 +11,7 @@
     "layerpeer": "node layerpeer.js"
   },
   "dependencies": {
+    "@chanx-js/client": "2.4.1",
     "@chanx-js/layers": "2.1.1",
     "@chanx-js/server": "2.2.1",
     "redis": "^6.4.0",

@@ -1,0 +1,70 @@
+# The chat consumer through each client library: requests without a topic, errors as
+# problem details, group messages between two clients, channel events from HTTP.
+steps:
+  - a connect: /ws/chat/lobby
+    expect: {ok: true}
+  - a receive:
+    expect:
+      frames:
+        - {action: authentication, payload: {status_code: 200, status_text: OK, data: null}}
+        - {action: announcement, payload: {text: welcome}}
+    differs:
+      server:js:
+        note: 'chanx-js always sends data {"detail": "OK"} on a successful authentication (see cases/server/chat.yaml).'
+        expect:
+          frames:
+            - {action: authentication, payload: {status_code: 200, status_text: OK, data: {detail: OK}}}
+            - {action: announcement, payload: {text: welcome}}
+  - b connect: /ws/chat/lobby
+    expect: {ok: true}
+  - b receive:
+    expect:
+      frames:
+        - {action: authentication, payload: {status_code: 200, status_text: OK, data: null}}
+        - {action: announcement, payload: {text: welcome}}
+    differs:
+      server:js:
+        note: 'chanx-js always sends data {"detail": "OK"} on a successful authentication (see cases/server/chat.yaml).'
+        expect:
+          frames:
+            - {action: authentication, payload: {status_code: 200, status_text: OK, data: {detail: OK}}}
+            - {action: announcement, payload: {text: welcome}}
+
+  # requests: the reply carrying the request's ref
+  - a request: {action: ping}
+    expect: {reply: {action: pong, payload: null}}
+  - a request: {action: report, payload: {reason: spam}}
+    expect: {reply: {action: reported, payload: null}}
+  - a request: {action: report, payload: {reason: " "}}
+    expect: {error: {type: https://chanx.dev/errors/handler-failed, title: Message handler failed, detail: Failed to process message for report}}
+  - a request: {action: nope}
+    expect: {error: {type: https://chanx.dev/errors/validation-failed, title: Message failed validation, detail: 1 validation error, errors: [{keyword: enum, pointer: /action, detail: "Input tag 'nope' found using 'action' does not match any of the expected tags: 'chat', 'ping', 'report'"}]}}
+  - a request: {action: chat, payload: {message: 1}}
+    expect: {error: {type: https://chanx.dev/errors/validation-failed, title: Message failed validation, detail: 1 validation error, errors: [{keyword: type, pointer: /payload/message, detail: Input should be a valid string}]}}
+    differs:
+      server:js:
+        note: Zod's wording in detail; type, pointer and keyword match (see cases/server/chat.yaml).
+        expect: {error: {type: https://chanx.dev/errors/validation-failed, title: Message failed validation, detail: 1 validation error, errors: [{keyword: type, pointer: /payload/message, detail: 'Invalid input: expected string, received number'}]}}
+
+  # a group message reaches the other client only
+  - a send: {action: chat, payload: {message: hi}}
+    expect: {ok: true}
+  - a receive:
+    expect:
+      frames: []
+  - b receive:
+    expect:
+      frames:
+        - {action: chat_notification, payload: {room: lobby, message: hi}}
+
+  # a channel event from HTTP reaches both
+  - post: /announce/lobby
+    body: {text: deploy at 5}
+  - a receive:
+    expect:
+      frames:
+        - {action: announcement, payload: {text: deploy at 5}}
+  - b receive:
+    expect:
+      frames:
+        - {action: announcement, payload: {text: deploy at 5}}

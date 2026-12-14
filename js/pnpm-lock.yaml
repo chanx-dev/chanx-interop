@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@chanx-js/client':
+        specifier: 2.4.1
+        version: 2.4.1
       '@chanx-js/layers':
         specifier: 2.1.1
         version: 2.1.1(redis@6.4.0)
@@ -25,6 +28,24 @@ importers:
         version: 4.6.7
 
 packages:
+
+  '@chanx-js/client@2.4.1':
+    resolution: {integrity: sha512-NJ7SRd7O3Z5KuZ6jnS1QW9M9HyISWYzMtCHMyBvKYU219Z5abntidPsvGRM3qH6p3Cm/O6h+N6INbG82HWPkHw==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      react: '>=18'
+      solid-js: '>=1.8'
+      svelte: '>=4'
+      vue: '>=3.4'
+    peerDependenciesMeta:
+      react:
+        optional: true
+      solid-js:
+        optional: true
+      svelte:
+        optional: true
+      vue:
+        optional: true
 
   '@chanx-js/layers@2.1.1':
     resolution: {integrity: sha512-XnynSh92h08Dw9KK42DgqgPy9ceTY4GCvYj27gxgpGZYkAdw47JtfcZHbAy7FJkbQkKRA+/s09tVIWSc+g2KXw==}
@@ -123,6 +144,8 @@ packages:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
 snapshots:
+
+  '@chanx-js/client@2.4.1': {}
 
   '@chanx-js/layers@2.1.1(redis@6.4.0)':
     dependencies:

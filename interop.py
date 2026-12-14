@@ -3,9 +3,9 @@
     docker compose up -d                  # two Redis, on 6387 and 6388
     uv run interop.py                     # every check, every implementation
     uv run interop.py go rs               # only these
-    uv run interop.py --only cases js     # one check: vectors, layers, cases or cross
-    uv run interop.py --case chat go      # one case file
-    uv run interop.py --record            # re-record cases/*.yaml from the Python twin
+    uv run interop.py --only client js    # one check: vectors, layers, server, cross or client
+    uv run interop.py --case chat go      # one case file (cases/*/chat.yaml)
+    uv run interop.py --record            # re-record cases/ from Python
 
 The checks:
 
@@ -13,12 +13,14 @@ The checks:
              (on GitHub, or in its checkout) match vectors/
     layers   each Redis layer exchanges messages with fast-channels, channels_redis and the
              other implementations (layers.py)
-    cases    each twin answers the one-server cases in cases/ as recorded from Python
+    server   each twin answers the one-server cases in cases/server/ as recorded from Python
     cross    any two twins (and two processes of one) on one Redis answer the two-server
-             cases as recorded from Python
+             cases in cases/server/ as recorded from Python
+    client   each client library, through its driver, against each twin: cases/client/ as
+             recorded from the Python client against the Python twin
 
-Python runs every case too, so a change on the reference side shows up as a stale
-recording. CHANX_INTEROP_REDIS overrides the Redis URLs; the `checkout` variable an
+Python takes part in every check too, so a change on the reference side shows up as a
+stale recording. CHANX_INTEROP_REDIS overrides the Redis URLs; the `checkout` variable an
 implementation names in impls.yaml (CHANX_GO, CHANX_RS) builds it from a local checkout.
 """
 
@@ -46,7 +48,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 REDIS = os.environ.get("CHANX_INTEROP_REDIS", "redis://localhost:6387,redis://localhost:6388")
 IMPLS: dict[str, dict[str, Any]] = YAML(typ="safe").load((HERE / "impls.yaml").read_text())
 REFERENCE = next(name for name, impl in IMPLS.items() if impl.get("reference"))
-CHECKS = ("vectors", "layers", "cases", "cross")
+CHECKS = ("vectors", "layers", "server", "cross", "client")
 
 LOGS = pathlib.Path(tempfile.mkdtemp(prefix="chanx-interop-"))
 failed: list[str] = []
@@ -115,31 +117,54 @@ def wait_port(port: int, proc: subprocess.Popen[bytes], name: str) -> None:
 # --- cases ---------------------------------------------------------------------
 
 
-def check_case(case: cases.Case, names: list[str]) -> None:
-    label = " + ".join(names) if len(names) > 1 else names[0]
-    with twins(names, REDIS if case.servers > 1 else "") as bases:
-        results = asyncio.run(cases.play(case, bases))
-    outcomes = cases.judge(case, names, results)
+def report(outcomes: list[cases.Outcome], label: str, case: cases.Case) -> None:
     bad = [o for o in outcomes if not o.ok]
     differ = sum(1 for o in outcomes if o.ok and o.note)
     summary = f"{len(outcomes) - len(bad)}/{len(outcomes)} steps"
     if differ:
         summary += f", {differ} differ as recorded"
-    print(f"{'ok  ' if not bad else 'FAIL'}  {label:<16} {summary}", flush=True)
+    print(f"{'ok  ' if not bad else 'FAIL'}  {label:<18} {summary}", flush=True)
     for o in bad:
         print(f"        step: {o.step.label}")
         if o.note:
             print(f"        recorded difference, {o.note}")
-        print("        want: " + cases.show(o.want).replace("\n", "\n              "))
+        print("        want: " + cases.show(o.want, o.recorded).replace("\n", "\n              "))
         print("        got:  " + cases.show(o.got).replace("\n", "\n              "))
     if bad:
         failed.append(f"{case.name} ({label})")
 
 
+def check_server_case(case: cases.Case, names: list[str]) -> None:
+    with twins(names, REDIS if case.servers > 1 else "") as bases:
+        results = asyncio.run(cases.play(case, bases))
+    report(cases.judge_server(case, names, results), " + ".join(names), case)
+
+
+def driver(name: str) -> list[str]:
+    return shlex.split(IMPLS[name]["client"].format(python=shlex.quote(sys.executable)))
+
+
+def whole_floats(*names: str) -> bool:
+    return all(IMPLS[name].get("whole_floats", True) for name in names)
+
+
+def check_client_case(case: cases.Case, clients: list[str], servers: list[str]) -> None:
+    """Every client against every server: one server process, each client in turn."""
+    for server in servers:
+        with twins([server]) as (base,):
+            for client in clients:
+                results = asyncio.run(cases.play_client(case, base, driver(client), HERE))
+                outcomes = cases.judge_client(case, client, server, results, whole_floats(client, server))
+                report(outcomes, f"{client} -> {server}", case)
+
+
 def record(selected: list[cases.Case]) -> None:
     for case in selected:
         with twins([REFERENCE] * case.servers, REDIS if case.servers > 1 else "") as bases:
-            results = asyncio.run(cases.play(case, bases))
+            if case.kind == "client":
+                results = asyncio.run(cases.play_client(case, bases[0], driver(REFERENCE), HERE))
+            else:
+                results = asyncio.run(cases.play(case, bases))
         changed = case.record(results)
         print(f"{case.name}: {changed} step(s) re-recorded" if changed else f"{case.name}: unchanged")
 
@@ -156,9 +181,8 @@ def main() -> int:
     parser.add_argument("--record", action="store_true", help="re-record the cases' expectations from Python")
     args = parser.parse_args()
 
-    selected = cases.load_all(args.case)
     if args.record:
-        record(selected)
+        record([c for kind in cases.KINDS for c in cases.load_all(kind, args.case)])
         return 0
 
     unknown = set(args.impls) - set(others)
@@ -197,20 +221,27 @@ def main() -> int:
             "layers",
         )
 
-    if "cases" in checks:
-        for case in selected:
+    everyone = [REFERENCE, *impls]
+    server_cases = cases.load_all("server", args.case)
+    if "server" in checks:
+        for case in server_cases:
             if case.servers == 1:
                 step(f"{case.name} ({len(case.steps)} steps, in-memory layers)")
-                for name in [REFERENCE, *impls]:
-                    check_case(case, [name])
+                for name in everyone:
+                    check_server_case(case, [name])
 
     if "cross" in checks:
-        everyone = [REFERENCE, *impls]
-        for case in selected:
+        for case in server_cases:
             if case.servers == 2:
                 step(f"{case.name} ({len(case.steps)} steps, two servers on Redis)")
                 for pair in itertools.combinations_with_replacement(everyone, 2):
-                    check_case(case, list(pair))
+                    check_server_case(case, list(pair))
+
+    if "client" in checks:
+        clients = [name for name in everyone if "client" in IMPLS[name]]
+        for case in cases.load_all("client", args.case):
+            step(f"{case.name} ({len(case.steps)} steps, every client against every server)")
+            check_client_case(case, clients, everyone)
 
     print()
     if failed:

@@ -19,4 +19,4 @@ if [ -n "${CHANX_RS:-}" ]; then
 else
 	cargo build -q --target-dir "$here/target"
 fi
-cp "$here/target/debug/twin" "$here/target/debug/layerpeer" "$out/"
+cp "$here/target/debug/twin" "$here/target/debug/layerpeer" "$here/target/debug/client" "$out/"
