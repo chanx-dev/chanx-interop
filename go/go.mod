@@ -3,9 +3,9 @@ module github.com/chanx-dev/chanx-interop/go
 go 1.25.0
 
 require (
-	go.chanx.dev/layers/redis/v2 v2.0.0
-	go.chanx.dev/layers/v2 v2.0.0
-	go.chanx.dev/v2 v2.3.0
+	go.chanx.dev/layers/redis/v201 v201.0.0
+	go.chanx.dev/layers/v201 v201.0.0
+	go.chanx.dev/v201 v201.0.0
 )
 
 require (

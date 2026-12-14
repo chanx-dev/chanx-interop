@@ -10,9 +10,9 @@ import (
 	"strconv"
 	"strings"
 
-	"go.chanx.dev/layers/v2"
-	chanx "go.chanx.dev/v2"
-	chanxhttp "go.chanx.dev/v2/nethttp"
+	"go.chanx.dev/layers/v201"
+	chanx "go.chanx.dev/v201"
+	chanxhttp "go.chanx.dev/v201/nethttp"
 )
 
 type ChatPayload struct {

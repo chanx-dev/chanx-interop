@@ -49,9 +49,9 @@ checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
 
 [[package]]
 name = "autocfg"
-version = "1.5.1"
+version = "1.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
+checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
 name = "axum"
@@ -164,9 +164,9 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
 name = "chanx"
-version = "2.0.0"
+version = "201.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5f7d0c0a6390bc9f22f7b466764b02a3e72cefd85aa5b9f54b842c48597082d5"
+checksum = "ad0f56143278dd820e72030c1da93e3f35aa5d041b6bf50f2395d92438496212"
 dependencies = [
  "async-trait",
  "chanx-layers",
@@ -187,9 +187,9 @@ dependencies = [
 
 [[package]]
 name = "chanx-axum"
-version = "2.0.0"
+version = "201.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4dab58b697066c08852f5673b1c6ef72cefd4a49662af19c4d159900e2d5b52a"
+checksum = "4e09090e9286af0f701d6c8860f81be40d1f7a25fbf67a0ceef3d9d200ed2947"
 dependencies = [
  "async-trait",
  "axum",
@@ -199,9 +199,9 @@ dependencies = [
 
 [[package]]
 name = "chanx-client"
-version = "2.0.0"
+version = "201.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4432e57a20ba7821cb5d1109895a31fb85065e24a05ef152a5010dc8983b0341"
+checksum = "2f84d74c09b13bbd27b1bb04353fe006a628b93642a5d5295c92490ce0285c9e"
 dependencies = [
  "chanx",
  "chanx-protocol",
@@ -231,9 +231,9 @@ dependencies = [
 
 [[package]]
 name = "chanx-layers"
-version = "2.0.0"
+version = "201.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "de7b2954eab6430e19796548bb1c3abbd82d6bf8d243f92c02711a7feee0714e"
+checksum = "44ba07330462f530d08dfe1cde369a5fcb9da459fae62b4aa102be9ebc2e8c2b"
 dependencies = [
  "aes",
  "async-trait",
@@ -254,9 +254,9 @@ dependencies = [
 
 [[package]]
 name = "chanx-macros"
-version = "2.0.0"
+version = "201.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "42a45c3c4edf817078e925a4de3d5e711dc7135b25c99ad1e51551fb49f74d7f"
+checksum = "65bb73e41837a64cda0582bad42dbe8d1c45a3015fce469a3fde724da8c31972"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -265,9 +265,9 @@ dependencies = [
 
 [[package]]
 name = "chanx-protocol"
-version = "2.0.0"
+version = "201.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9f1571dd951f08acb9cd5ae069fa8fe6d319c02ce735051d9769e1662572d490"
+checksum = "866bbb84121e390eee57660a95c1760570d2c6befa5984825164e4f3c1347b15"
 dependencies = [
  "blake2",
  "serde",

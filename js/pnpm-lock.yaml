@@ -9,14 +9,14 @@ importers:
   .:
     dependencies:
       '@chanx-js/client':
-        specifier: 2.4.1
-        version: 2.4.1
+        specifier: 201.0.0
+        version: 201.0.0
       '@chanx-js/layers':
-        specifier: 2.1.1
-        version: 2.1.1(redis@6.4.0)
+        specifier: 201.0.0
+        version: 201.0.0(redis@6.4.0)
       '@chanx-js/server':
-        specifier: 2.2.1
-        version: 2.2.1(redis@6.4.0)(ws@8.23.2)
+        specifier: 201.0.0
+        version: 201.0.0(redis@6.4.0)(ws@8.23.2)
       redis:
         specifier: ^6.4.0
         version: 6.4.0
@@ -29,8 +29,8 @@ importers:
 
 packages:
 
-  '@chanx-js/client@2.4.1':
-    resolution: {integrity: sha512-NJ7SRd7O3Z5KuZ6jnS1QW9M9HyISWYzMtCHMyBvKYU219Z5abntidPsvGRM3qH6p3Cm/O6h+N6INbG82HWPkHw==}
+  '@chanx-js/client@201.0.0':
+    resolution: {integrity: sha512-1UlV5r03nL3V+r4czpLRJ7+Hx7Ya3lqtluYyMcp80kBmYx6smxAxqacThovACpap6cRlYVhpWRyR4MuYnVccFA==}
     engines: {node: '>=20'}
     peerDependencies:
       react: '>=18'
@@ -47,8 +47,8 @@ packages:
       vue:
         optional: true
 
-  '@chanx-js/layers@2.1.1':
-    resolution: {integrity: sha512-XnynSh92h08Dw9KK42DgqgPy9ceTY4GCvYj27gxgpGZYkAdw47JtfcZHbAy7FJkbQkKRA+/s09tVIWSc+g2KXw==}
+  '@chanx-js/layers@201.0.0':
+    resolution: {integrity: sha512-zdLPbrDSBCi+wrPutKrxdjyGbubl3OcgsGbgA0pLo1t026hU5Vvw6bpqttLuD395RLtU0xfpAlLlVpK9a6VW1A==}
     engines: {node: '>=20'}
     peerDependencies:
       redis: '>=6'
@@ -56,8 +56,8 @@ packages:
       redis:
         optional: true
 
-  '@chanx-js/server@2.2.1':
-    resolution: {integrity: sha512-7xXOJgsAUoIWYVgfib2hyX2Ho+kKchhkp9RGebW877wQZZNJ5SmjOurm4OOvrLkuJELs/8PO7MF2MOL4S7Q3EA==}
+  '@chanx-js/server@201.0.0':
+    resolution: {integrity: sha512-zxLcM9PlvNsfQ5mPmzz/bCxq8CqAWeRY4OqNkqk35LJk/l8sjsRVVEkn2NIgdtAgZ7b7D6mVIPZpxOTU0FpCaA==}
     engines: {node: '>=20'}
     peerDependencies:
       '@fastify/websocket': '>=11'
@@ -145,17 +145,17 @@ packages:
 
 snapshots:
 
-  '@chanx-js/client@2.4.1': {}
+  '@chanx-js/client@201.0.0': {}
 
-  '@chanx-js/layers@2.1.1(redis@6.4.0)':
+  '@chanx-js/layers@201.0.0(redis@6.4.0)':
     dependencies:
       '@msgpack/msgpack': 3.1.3
     optionalDependencies:
       redis: 6.4.0
 
-  '@chanx-js/server@2.2.1(redis@6.4.0)(ws@8.23.2)':
+  '@chanx-js/server@201.0.0(redis@6.4.0)(ws@8.23.2)':
     dependencies:
-      '@chanx-js/layers': 2.1.1(redis@6.4.0)
+      '@chanx-js/layers': 201.0.0(redis@6.4.0)
       '@noble/hashes': 2.5.0
     optionalDependencies:
       ws: 8.23.2

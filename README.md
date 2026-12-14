@@ -20,12 +20,12 @@ built from its published release, pinned here.
 
 | Implementation | Release | Pinned in |
 | --- | --- | --- |
-| Python (reference) | `chanx` 2.15.1+, fast-channels, channels_redis | `pyproject.toml`, `uv.lock` |
-| Go | `go.chanx.dev/v2` 2.3.0 (with `client`), `layers/v2`, `layers/redis/v2` | `go/go.mod` |
-| Rust | `chanx` 2.0.0, `chanx-axum`, `chanx-client`, `chanx-layers` (crates.io) | `rs/Cargo.toml`, `rs/Cargo.lock` |
-| JS | `@chanx-js/server` 2.2.1, `@chanx-js/client` 2.4.1, `@chanx-js/layers` 2.1.1 | `js/package.json`, `js/pnpm-lock.yaml` |
+| Python (reference) | `chanx` 201.0.0+, fast-channels, channels_redis | `pyproject.toml`, `uv.lock` |
+| Go | `go.chanx.dev/v201` 201.0.0 (with `client`), `layers/v201`, `layers/redis/v201` | `go/go.mod` |
+| Rust | `chanx` 201.0.0, `chanx-axum`, `chanx-client`, `chanx-layers` (crates.io) | `rs/Cargo.toml`, `rs/Cargo.lock` |
+| JS | `@chanx-js/server`, `@chanx-js/client` and `@chanx-js/layers` 201.0.0 | `js/package.json`, `js/pnpm-lock.yaml` |
 
-Testing a new release means bumping the pin (`go get go.chanx.dev/v2@latest`, `cargo update`,
+Testing a new release means bumping the pin (`go get go.chanx.dev/v201@latest`, `cargo update`,
 `pnpm update`) and running the suite.
 
 ```sh
@@ -48,7 +48,7 @@ stale recording.
 | `CHANX_RS` | unset: the crates.io release | A chanx-rs checkout to build against instead (through a cargo `patch`, on a copy of `rs/`), and to read Rust's vectors from |
 
 Without them, Go's and Rust's committed vectors are read from the `main` branch on GitHub;
-`uv run gen_vectors.py --check go=chanx-dev/chanx-go@v2.3.0` reads another ref.
+`uv run gen_vectors.py --check go=chanx-dev/chanx-go@v201.0.0` reads another ref.
 
 The JS peers use the published `@chanx-js/*` packages in `js/package.json`. To test a
 chanx-js checkout, build it (`pnpm build` there) and point the dependencies at it with

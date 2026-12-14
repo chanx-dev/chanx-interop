@@ -13,10 +13,10 @@ import (
 	"syscall"
 
 	"github.com/chanx-dev/chanx-interop/go/twin"
-	"go.chanx.dev/layers/redis/v2"
-	"go.chanx.dev/layers/v2"
-	"go.chanx.dev/layers/v2/inmemory"
-	chanxhttp "go.chanx.dev/v2/nethttp"
+	"go.chanx.dev/layers/redis/v201"
+	"go.chanx.dev/layers/v201"
+	"go.chanx.dev/layers/v201/inmemory"
+	chanxhttp "go.chanx.dev/v201/nethttp"
 )
 
 func main() {

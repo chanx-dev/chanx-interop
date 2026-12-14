@@ -16,8 +16,8 @@ import (
 	"strings"
 	"time"
 
-	"go.chanx.dev/layers/redis/v2"
-	"go.chanx.dev/layers/v2"
+	"go.chanx.dev/layers/redis/v201"
+	"go.chanx.dev/layers/v201"
 )
 
 func main() {

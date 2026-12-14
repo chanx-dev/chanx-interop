@@ -15,32 +15,14 @@ steps:
     expect:
       h:
         - {action: error, payload: {type: https://chanx.dev/errors/validation-failed, title: Message failed validation, detail: 1 validation error, errors: [{keyword: required, pointer: '', detail: Unable to extract tag using discriminator 'action', property: action}]}}
-    differs:
-      go:
-        note: "A deviation, not a design choice, to fix in chanx-go: a consumer with one handler runs it for a frame with no action, where Python's union discriminated by action refuses the frame."
-        expect:
-          h:
-            - {action: pong, payload: null}
   - h send: '{"action":"nope","payload":1,"ref":"z"}'
     expect:
       h:
         - {action: error, payload: {type: https://chanx.dev/errors/validation-failed, title: Message failed validation, detail: 1 validation error, errors: [{keyword: enum, pointer: /action, detail: "Input tag 'nope' found using 'action' does not match any of the expected tags: 'ping'"}]}, version: 1, ref: z}
-    differs:
-      go:
-        note: "A deviation to fix in chanx-go: with one handler the frame is validated against that handler's message instead of the union, so the errors differ."
-        expect:
-          h:
-            - {action: error, payload: {detail: 2 validation errors, errors: [{detail: Input should be 'ping', keyword: enum, pointer: /action}, {detail: Input should be None, keyword: type, pointer: /payload}], title: Message failed validation, type: https://chanx.dev/errors/validation-failed}, ref: z, version: 1}
   - h send: '{"action":"ping","version":null,"ref":"vn"}'
     expect:
       h:
         - {action: error, payload: {type: https://chanx.dev/errors/validation-failed, title: Message failed validation, detail: 1 validation error, errors: [{keyword: type, pointer: /version, detail: Input should be a valid integer}]}}
-    differs:
-      go:
-        note: "A deviation to fix in chanx-go: a null version is accepted, Python answers int_type."
-        expect:
-          h:
-            - {action: pong, payload: null, ref: vn, version: 1}
   - h send: '{"action":"subscribe","topic":"room:lobby","ref":"s1"}'
     expect:
       h:

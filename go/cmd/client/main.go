@@ -1,4 +1,4 @@
-// client is the client driver on chanx-go's client (go.chanx.dev/v2/client): one
+// client is the client driver on chanx-go's client (go.chanx.dev/v201/client): one
 // connection, driven by the JSON lines twin/client.py documents.
 //
 // The Go client sends only messages declared as structs (the action is a struct tag),
@@ -15,8 +15,8 @@ import (
 	"sync"
 	"time"
 
-	chanx "go.chanx.dev/v2"
-	chanxclient "go.chanx.dev/v2/client"
+	chanx "go.chanx.dev/v201"
+	chanxclient "go.chanx.dev/v201/client"
 )
 
 const timeout = 5 * time.Second
